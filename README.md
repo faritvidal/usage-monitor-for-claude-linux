@@ -136,6 +136,15 @@ Optional flags: `--config-dir="<path>"` (monitor a specific Claude config direct
 | **Other menu entries** | Test event commands, restart, GitHub link, quit |
 | **Escape** or click elsewhere | Closes the detail popup (unless pinned) |
 
+### Start with system on i3 and other window managers
+
+The **Start with system** option writes an XDG autostart entry (`~/.config/autostart/usage-monitor-for-claude.desktop`). Full desktops (GNOME, KDE, XFCE, Cinnamon, MATE, LXQt) run it at login, but bare window managers such as **i3** do not read that folder. Either run all XDG autostart entries with [`dex`](https://github.com/jceb/dex) (`sudo apt install dex`, then add `exec --no-startup-id dex --autostart --environment i3` to `~/.config/i3/config`), or start only this app while keeping the menu option in charge:
+
+```sh
+# ~/.config/i3/config
+exec --no-startup-id sh -c 'f="$HOME/.config/autostart/usage-monitor-for-claude.desktop"; [ -f "$f" ] && ! grep -qi "^Hidden=true" "$f" && eval "exec $(sed -n "s/^Exec=//p" "$f" | head -n 1)"'
+```
+
 ### Tray icon not visible?
 
 - Make sure the AppIndicator GObject introspection package is installed (`gir1.2-ayatanaappindicator3-0.1` - the `.deb` installs it automatically).

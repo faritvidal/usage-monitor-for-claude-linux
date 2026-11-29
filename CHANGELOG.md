@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Start with system** did nothing when the app runs from source: the autostart entry stored `python3 -m usage_monitor_for_claude` without the source location, and at login the working directory is `$HOME`, so the module was not found. The entry now passes the source root through `PYTHONPATH`; an existing entry is rewritten on the next start
+
+### Documentation
+
+- README explains how to honour **Start with system** on i3 and other window managers that ignore XDG autostart
+
 ## [1.22.0-linux] - 2026-11-27
 
 ### Added

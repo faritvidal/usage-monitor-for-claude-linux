@@ -21,6 +21,12 @@ import usage_monitor_for_claude.autostart as autostart
 MODULE = 'usage_monitor_for_claude.autostart'
 
 
+
+def _source_command() -> str:
+    """Expected Exec command for a source run of this checkout."""
+    app_root = Path(autostart.__file__).resolve().parent.parent
+    return f'env PYTHONPATH="{app_root}" "{sys.executable}" -m usage_monitor_for_claude'
+
 class AutostartDirTestCase(unittest.TestCase):
     """Base: isolated XDG_CONFIG_HOME and default config dir."""
 
@@ -165,6 +171,14 @@ class TestLauncher(AutostartDirTestCase):
                  patch.object(autostart.sys, 'argv', [str(package / '__main__.py')]):
                 self.assertEqual(autostart._launcher(), f'"{wrapper.resolve()}"')
 
+    def test_source_run_command_works_outside_the_source_tree(self):
+        """The stored command must import the package from any working directory."""
+        import subprocess
+        command = _source_command().replace('-m usage_monitor_for_claude', '-c "import usage_monitor_for_claude"')
+        with TemporaryDirectory() as cwd:
+            result = subprocess.run(command, shell=True, cwd=cwd, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_installed_layout_without_wrapper_uses_python_dash_m(self):
         """Without a sibling bin/ launcher the python -m fallback stands."""
         with TemporaryDirectory() as prefix:
@@ -173,16 +187,19 @@ class TestLauncher(AutostartDirTestCase):
 
             with patch.object(autostart, '__file__', str(package / 'autostart.py')), \
                  patch.object(autostart.sys, 'argv', [str(package / '__main__.py')]):
-                self.assertEqual(autostart._launcher(), f'"{sys.executable}" -m usage_monitor_for_claude')
+                self.assertEqual(
+                    autostart._launcher(),
+                    f'env PYTHONPATH="{package.parent.resolve()}" "{sys.executable}" -m usage_monitor_for_claude',
+                )
 
     def test_source_run_uses_python_dash_m(self):
         """Running from source (argv[0] is a .py file) stores python -m."""
         with patch.object(autostart.sys, 'argv', ['/somewhere/usage_monitor_for_claude/__main__.py']):
-            self.assertEqual(autostart._launcher(), f'"{sys.executable}" -m usage_monitor_for_claude')
+            self.assertEqual(autostart._launcher(), _source_command())
 
     def test_empty_argv_uses_python_dash_m(self):
         with patch.object(autostart.sys, 'argv', []):
-            self.assertEqual(autostart._launcher(), f'"{sys.executable}" -m usage_monitor_for_claude')
+            self.assertEqual(autostart._launcher(), _source_command())
 
 
 class TestSyncAutostartPath(AutostartDirTestCase):

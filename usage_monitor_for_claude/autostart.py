@@ -66,8 +66,10 @@ def _launcher() -> str:
     is used directly, whether it is ``sys.argv[0]`` itself or the wrapper of
     a ``<prefix>/lib/<app>`` package install.  Running from source
     (``python3 -m usage_monitor_for_claude``) leaves ``sys.argv[0]`` pointing
-    at the package's ``__main__.py`` with the package already importable, in
-    which case the interpreter with ``-m`` is stored instead.
+    at the package's ``__main__.py``, in which case the interpreter with
+    ``-m`` is stored instead.  The package is importable now only because
+    of the current directory, which at login is ``$HOME`` - so the source
+    root is passed explicitly through ``PYTHONPATH``.
     """
     if getattr(sys, 'frozen', False):
         return f'"{sys.executable}"'
@@ -82,7 +84,8 @@ def _launcher() -> str:
     if installed is not None:
         return f'"{installed}"'
 
-    return f'"{sys.executable}" -m usage_monitor_for_claude'
+    app_root = Path(__file__).resolve().parent.parent
+    return f'env PYTHONPATH="{app_root}" "{sys.executable}" -m usage_monitor_for_claude'
 
 
 def _autostart_command() -> str:
